@@ -1,0 +1,36 @@
+name: Autonomous Claude Guardian
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+  workflow_dispatch:
+
+jobs:
+  claude-agent:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          fetch-depth: 20
+
+      - name: Run Autonomous Claude Code
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            You are an autonomous code reviewer and security auditor. Analyze this pull request and perform the following actions:
+
+            1. SECURITY AUDIT: Scan all modified files for exposed secrets, API keys, passwords, or hardcoded sensitive configuration tokens. If any are found, remove them and fix them to use environment variables safely.
+            2. CODE HARDENING: Review the code changes for potential bugs, edge cases, and missing error handling. Fix any vulnerabilities or weak implementations directly.
+            3. CI/CD CHECK: If there are failing tests or code quality issues evident in the diff, fix them.
+
+            Apply all necessary code changes directly to the branch and push the fixes.
