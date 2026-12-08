@@ -1,9 +1,5 @@
 name: "AutoGitHubGuard — PR Secret and Ship-Ready Scan"
-description: >-
-  Deterministic, report-only scan of a repository (typically a pull
-  request checkout) for hard-coded secrets and committed .env files.
-  No LLM, no API key, no network, no writes: it reports findings in the
-  job summary and can fail the check. Python 3 standard library only.
+description: "Report-only PR scan for hard-coded secrets and committed .env files. Deterministic, no LLM, no API key, no network."
 author: "Daniel Ron Stevens"
 branding:
   icon: "shield"
