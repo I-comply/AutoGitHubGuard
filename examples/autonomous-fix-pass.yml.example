@@ -1,0 +1,59 @@
+# =====================================================================
+# WARNING — LEGACY v1 WORKFLOW, KEPT FOR REFERENCE ONLY. DO NOT ENABLE.
+#
+# This is the original AutoGitHubGuard v1.0.1 workflow. It is NOT part
+# of the v2 Action and must never be copied into .github/workflows/
+# as-is. It:
+#   * requests WRITE access (contents: write, pull-requests: write,
+#     issues: write, id-token: write);
+#   * hands an Anthropic API key to a third-party action and instructs
+#     an LLM to auto-fix code and PUSH commits to the PR branch;
+#   * exposes that write-capable agent to prompt injection from
+#     untrusted PR content;
+#   * bills a metered API run on every PR trigger.
+# v2 replaces it with a deterministic, report-only scan that needs
+# only contents: read. See README.md.
+# =====================================================================
+#
+name: Autonomous PR Guardian
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+jobs:
+  claude-agent:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: read
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          fetch-depth: 20
+
+      - name: Run Autonomous Claude Code
+        uses: anthropics/claude-code-action@61a9c274fa7110a66dfafc1bbbced03833eb25fe # v1 (v1.0.269)
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_args: '--max-turns 10'
+          prompt: |
+            You are an autonomous code reviewer and security auditor. Analyze this pull request and perform the following actions:
+
+            1. SECURITY AUDIT: Scan all modified files for exposed secrets, API keys, passwords, or hardcoded sensitive configuration tokens. If any are found, remove them and fix them to use environment variables safely.
+            2. CODE HARDENING: Review the code changes for potential bugs, edge cases, and missing error handling. Fix any vulnerabilities or weak implementations directly.
+            3. CI/CD CHECK: If there are failing tests or code quality issues evident in the diff, fix them.
+
+            Apply all necessary code changes directly to the branch and push the fixes.
