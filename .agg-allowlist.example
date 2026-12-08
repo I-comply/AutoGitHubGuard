@@ -1,0 +1,9 @@
+# AutoGitHubGuard allowlist — copy to .agg-allowlist in the scanned root.
+# One entry per line. A finding is suppressed when an entry appears in
+# its file path OR in the matched line's content.
+# Use sparingly: every entry is a secret-shaped thing you have decided
+# is not a secret. Review this file like code.
+#
+# Examples (uncomment to use):
+# tests/fixtures/
+# agg-allow: documented-demo-value
