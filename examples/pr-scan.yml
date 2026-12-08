@@ -1,0 +1,33 @@
+# AutoGitHubGuard — example adopter workflow.
+#
+# Copy this file into YOUR repository at .github/workflows/pr-scan.yml
+# (any filename works). It runs the AutoGitHubGuard scan on every pull
+# request and reports in the job summary. It never pushes, never fixes,
+# and never comments: the only permissions are contents: read.
+#
+# The checkout step is pinned by commit SHA, not by a mutable tag.
+
+name: PR Secret Scan
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: AutoGitHubGuard scan
+        uses: I-comply/AutoGitHubGuard@v2
+        with:
+          path: "."
+          fail-on-secrets: "true"
