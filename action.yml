@@ -1,0 +1,72 @@
+name: "AutoGitHubGuard — PR Secret and Ship-Ready Scan"
+description: >-
+  Deterministic, report-only scan of a repository (typically a pull
+  request checkout) for hard-coded secrets and committed .env files.
+  No LLM, no API key, no network, no writes: it reports findings in the
+  job summary and can fail the check. Python 3 standard library only.
+author: "Daniel Ron Stevens"
+branding:
+  icon: "shield"
+  color: "red"
+
+inputs:
+  path:
+    description: "Path to scan, relative to the workspace."
+    required: false
+    default: "."
+  fail-on-secrets:
+    description: >-
+      When "true", the step fails (non-zero exit) if any finding is
+      reported. When "false", findings are reported but the step passes.
+    required: false
+    default: "true"
+  allowlist-path:
+    description: >-
+      Allowlist file (one substring or path per line; findings whose
+      file path or line content contains an entry are suppressed).
+      Resolved relative to the scanned path.
+    required: false
+    default: ".agg-allowlist"
+  max-file-size-kb:
+    description: "Files larger than this many KiB are skipped."
+    required: false
+    default: "1024"
+
+outputs:
+  findings-count:
+    description: "Number of findings reported by the scan."
+    value: ${{ steps.scan.outputs.findings-count }}
+  clean:
+    description: '"true" when no findings were reported, else "false".'
+    value: ${{ steps.scan.outputs.clean }}
+  summary-json:
+    description: >-
+      Path (on the runner) of the machine-readable JSON summary of
+      this scan.
+    value: ${{ steps.scan.outputs.summary-json }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run AutoGitHubGuard scan
+      id: scan
+      shell: bash
+      run: |
+        set +e
+        JSON_OUT="${{ runner.temp }}/autogithubguard-findings.json"
+        SUMMARY_OUT="${{ runner.temp }}/autogithubguard-summary.md"
+        python3 "${{ github.action_path }}/scanner/scan.py" \
+          --path "${{ inputs.path }}" \
+          --fail-on-secrets "${{ inputs.fail-on-secrets }}" \
+          --allowlist "${{ inputs.allowlist-path }}" \
+          --max-file-size-kb "${{ inputs.max-file-size-kb }}" \
+          --output-json "$JSON_OUT" \
+          --output-summary "$SUMMARY_OUT"
+        STATUS=$?
+        cat "$SUMMARY_OUT" >> "$GITHUB_STEP_SUMMARY"
+        COUNT="$(python3 -c "import json;print(json.load(open('$JSON_OUT'))['findings_count'])")"
+        if [ "$COUNT" = "0" ]; then CLEAN="true"; else CLEAN="false"; fi
+        echo "findings-count=$COUNT" >> "$GITHUB_OUTPUT"
+        echo "clean=$CLEAN" >> "$GITHUB_OUTPUT"
+        echo "summary-json=$JSON_OUT" >> "$GITHUB_OUTPUT"
+        exit $STATUS
