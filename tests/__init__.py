@@ -1,0 +1,1 @@
+# AutoGitHubGuard tests package.
