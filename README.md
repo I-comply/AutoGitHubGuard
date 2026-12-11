@@ -42,8 +42,8 @@ every entry is a secret-shaped thing you have decided is not a secret.
 
 - **It is not an LLM reviewer.** There is no AI in this Action. (The
   original AutoGitHubGuard v1 was an autonomous LLM fix-pass; v2
-  deliberately replaces it — see `examples/autonomous-fix-pass.yml.example`,
-  kept for reference only, with warnings.)
+  deliberately replaces it, and the legacy v1 workflow is not part of
+  this repository.)
 - **It does not fix anything.** It never modifies a file, never
   commits, never pushes, never comments, never approves or merges.
 - **It is not a guarantee.** Pattern scanning catches the shapes
@@ -157,8 +157,8 @@ This free Action is released under the **MIT License** — see
 item in the AutoGitHubGuard line: anyone may use, change, and share
 it under MIT.
 
-AutoGitHubGuard's **paid** products — the v1 autonomous fix-pass
-template and its hardening pack — remain commercial products under
-their own licence and are not covered by this MIT grant.
+AutoGitHubGuard's **paid** products, when offered, are commercial
+products under their own licence. They are not part of this
+repository and are not covered by this MIT grant.
 
 © Daniel Ron Stevens. All rights reserved.
